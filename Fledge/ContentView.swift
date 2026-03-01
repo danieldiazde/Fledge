@@ -8,21 +8,18 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var arrivalManager = ArrivalManager()
-    @StateObject private var userProfile = UserProfile()
-    
+    @EnvironmentObject private var arrivalManager: ArrivalManager
+    @EnvironmentObject private var userProfile: UserProfile
+
     var body: some View {
         Group {
             if !arrivalManager.hasSetArrivalDate {
                 NarrativeOnboardingView()
-            }
-            else if !userProfile.isComplete {
+            } else if !userProfile.isComplete {
                 ProfileSetupView()
             } else {
                 MainTabView()
             }
         }
-        .environmentObject(arrivalManager)
-        .environmentObject(userProfile)
     }
 }

@@ -171,6 +171,8 @@ struct DashboardView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .frame(width: 44, height: 44)   // expand hit target to HIG 44pt minimum
+                .contentShape(Circle())           // constrain tap shape to the circular visual
                 .accessibilityLabel("Current mood: \(moodManager.currentMood.rawValue).")
                 .accessibilityHint("Tap to view mood-based resources.")
             }
@@ -179,7 +181,7 @@ struct DashboardView: View {
                 Text(arrivalManager.weekLabel)
                     .font(.system(.largeTitle, design: .rounded)).fontWeight(.bold)
                     .foregroundColor(.primary)
-                    .transition(.opacity.combined(with: .offset(y: -6)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
 
                 weekProgressBar
             }
@@ -237,14 +239,14 @@ struct DashboardView: View {
                         .font(.system(.title3))
                 }
                 .accessibilityLabel("Clear search")
-                .transition(.scale.combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }
 
             if isSearchActive && searchText.isEmpty {
                 Button("Cancel") { dismissSearch() }
                     .font(.system(.headline, design: .rounded)).fontWeight(.semibold)
                     .foregroundColor(Color.accentColor)
-                    .transition(.opacity.combined(with: .offset(x: 10)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 10)))
             }
         }
         .padding(.horizontal, 12)
@@ -274,7 +276,7 @@ struct DashboardView: View {
             MorphingPillarSwitcher(selectedPillar: $selectedPillar)
                 .padding(.top, DashboardLayout.sectionTopPad)
                 .opacity(appeared ? 1 : 0)
-                .transition(.opacity.combined(with: .offset(y: -8)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -8)))
         } else {
             ActivePillarPill(
                 pillar: selectedPillar,
@@ -282,7 +284,7 @@ struct DashboardView: View {
             ) { dismissSearch() }
             .padding(.horizontal, DashboardLayout.sectionInset)
             .padding(.top, 16)
-            .transition(.opacity.combined(with: .offset(y: 8)))
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
         }
     }
 

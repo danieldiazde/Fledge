@@ -21,7 +21,7 @@ class ArrivalManager: ObservableObject {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: arrivalDate, to: Date()).day ?? 0
         let week = (days / 7) + 1
-        return min(week, 4)
+        return max(1, min(week, 4))
     }
 
     /// A short phrase contextualising the current week, shown as the dashboard headline.

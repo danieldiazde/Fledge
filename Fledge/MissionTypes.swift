@@ -24,13 +24,37 @@ enum Pillar: String, Codable, CaseIterable, Sendable {
 }
 
 // MARK: - MissionTag
+//
+// Single source of truth for mission classification and onboarding-driven
+// personalisation. Every case here appears on at least one mission in
+// MissionData.swift — tags that only existed in UserProfile.relevantTags
+// with no corresponding mission usage have been removed (they produced zero
+// filtering value).
+//
+// Pillar-name tags (.city, .adultMode, .growth) are kept as mission metadata
+// and appear in MissionData, but are intentionally excluded from relevantTags
+// because filtering already operates on Pillar directly.
 
 enum MissionTag: String, Codable, CaseIterable, Sendable {
-    case city, navigation, exploration, independence, routine
-    case adultLife, budget, cooking
-    case growth, fitness, wellbeing, social
-    case vegetarian, vegan
-    case planner, spontaneous
+
+    // Navigation & discovery
+    case navigation     // route-finding, transit, getting around
+    case exploration    // discovering new places or experiences
+    case independence   // doing things solo; self-sufficiency
+
+    // Lifestyle cadence
+    case routine        // habit-building, repeated actions
+    case health         // physical wellbeing, food, movement
+    case mentalHealth   // reflection, journaling, emotional wellbeing
+
+    // Life skills
+    case admin          // bureaucratic or organisational tasks
+    case money          // financial awareness or planning
+
+    // Pillar metadata — used on missions for classification; not in relevantTags
+    case city
+    case adultMode
+    case growth
 }
 
 // MARK: - ResourceType

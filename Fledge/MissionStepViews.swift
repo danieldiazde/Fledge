@@ -53,6 +53,7 @@ struct MissionStepsView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Steps. \(completedCount) of \(steps.count) complete.")
+            .accessibilityValue("\(Int(progressFraction * 100)) percent")
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -85,7 +86,7 @@ struct MissionStepsView: View {
                 }
                 .opacity(appeared ? 1 : 0)
                 .animation(
-                    .easeOut(duration: 0.25).delay(0.1 + Double(index) * 0.06),
+                    reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.1 + Double(index) * 0.06),
                     value: appeared
                 )
             }
@@ -105,6 +106,7 @@ struct MissionStepRow: View {
     let autoExpand: Bool
     let onToggle: () -> Void
 
+    @EnvironmentObject var userProfile: UserProfile
     @State private var isExpanded = false
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -170,11 +172,13 @@ struct MissionStepRow: View {
                 }
             }
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.3), value: isChecked)
+            .frame(width: 44, height: 44)       // expanded to HIG 44pt minimum
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isChecked
-            ? "Step \(step.number): \(step.action). Completed."
-            : "Step \(step.number): \(step.action).")
+            ? "Step \(step.number): \(step.action.personalized(name: userProfile.name, city: userProfile.city)). Completed."
+            : "Step \(step.number): \(step.action.personalized(name: userProfile.name, city: userProfile.city)).")
         .accessibilityHint(isChecked
             ? "Double-tap to uncheck this step."
             : "Double-tap to mark this step as complete.")
@@ -182,7 +186,7 @@ struct MissionStepRow: View {
 
     private var titleAndChevron: some View {
         HStack(spacing: 8) {
-            Text(step.action)
+            Text(step.action.personalized(name: userProfile.name, city: userProfile.city))
                 .font(.system(.subheadline, design: .rounded)).fontWeight(.semibold)
                 .foregroundColor(isChecked ? .secondary : .primary)
                 .strikethrough(isChecked, color: .secondary.opacity(0.5))
@@ -201,7 +205,7 @@ struct MissionStepRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(step.action)
+        .accessibilityLabel(step.action.personalized(name: userProfile.name, city: userProfile.city))
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         .accessibilityHint("Double-tap to \(isExpanded ? "collapse" : "expand") step details.")
         .accessibilityAddTraits(.isButton)
@@ -215,7 +219,7 @@ struct MissionStepRow: View {
                 .frame(height: 1)
                 .padding(.horizontal, 16)
 
-            Text(step.howTo)
+            Text(step.howTo.personalized(name: userProfile.name, city: userProfile.city))
                 .font(.system(.subheadline, design: .rounded))
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -229,7 +233,7 @@ struct MissionStepRow: View {
                         .foregroundColor(pillarColor)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
-                    Text(tip)
+                    Text(tip.personalized(name: userProfile.name, city: userProfile.city))
                         .font(.system(.footnote, design: .rounded))
                         .foregroundColor(pillarColor.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
@@ -242,7 +246,7 @@ struct MissionStepRow: View {
                 )
                 .padding(.horizontal, 16)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Tip: \(tip)")
+                .accessibilityLabel("Tip: \(tip.personalized(name: userProfile.name, city: userProfile.city))")
             }
         }
         .padding(.bottom, 14)
@@ -256,6 +260,7 @@ struct MissionStepRow: View {
 struct MissionResourcesView: View {
     let resources: [MissionResource]
     let pillarColor: Color
+    @EnvironmentObject var userProfile: UserProfile
     @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
@@ -270,7 +275,7 @@ struct MissionResourcesView: View {
                     resourceRow(resource)
                         .opacity(appeared ? 1 : 0)
                         .animation(
-                            .easeOut(duration: 0.3).delay(
+                            reduceMotion ? nil : .easeOut(duration: 0.3).delay(
                                 Double(resources.firstIndex(where: { $0.id == resource.id }) ?? 0) * 0.06
                             ),
                             value: appeared
@@ -294,10 +299,10 @@ struct MissionResourcesView: View {
                 )
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(resource.name)
+                Text(resource.name.personalized(name: userProfile.name, city: userProfile.city))
                     .font(.system(.subheadline, design: .rounded)).fontWeight(.semibold)
                     .foregroundColor(.primary)
-                Text(resource.detail)
+                Text(resource.detail.personalized(name: userProfile.name, city: userProfile.city))
                     .font(.system(.subheadline, design: .rounded))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -316,6 +321,6 @@ struct MissionResourcesView: View {
                 )
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(resource.name). \(resource.detail).")
+        .accessibilityLabel("\(resource.name.personalized(name: userProfile.name, city: userProfile.city)). \(resource.detail.personalized(name: userProfile.name, city: userProfile.city)).")
     }
 }

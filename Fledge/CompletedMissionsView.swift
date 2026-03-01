@@ -156,6 +156,8 @@ struct CompletedMissionsView: View {
 
             Spacer()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(allCompleted.count) missions completed. \(totalXP) XP earned.")
     }
 
     // MARK: - Pillar Filter
@@ -253,6 +255,8 @@ struct CompletedMissionsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.bottom, 80)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Your mission log is empty. Complete your first mission and it will appear here.")
     }
 
     private var filterEmptyState: some View {
@@ -267,6 +271,8 @@ struct CompletedMissionsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("No completed \(selectedPillar?.rawValue ?? "") missions yet.")
     }
 }
 
@@ -318,6 +324,9 @@ struct PillarFilterChip: View {
             }
         }
         .buttonStyle(.plain)
+        .frame(minHeight: 44)   // expands hit target to HIG 44pt minimum
+        .accessibilityLabel("\(label)\(count > 0 ? ", \(count) missions" : "")")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(.easeInOut(duration: 0.2), value: isSelected)
     }
 }
@@ -420,6 +429,11 @@ struct CompletedMissionCard: View {
                         .strokeBorder(mission.pillar.skyColor.opacity(0.15), lineWidth: 1)
                 )
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(mission.title). \(mission.pillar.rawValue). Plus \(mission.xpValue) XP."
+            + (completionMood != nil ? " Completed while \(completionMood!.rawValue.lowercased())." : "")
+        )
         .opacity(appeared ? 1 : 0)
         .offset(y: appeared ? 0 : 6)
         .onAppear {

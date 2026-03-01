@@ -31,8 +31,6 @@ struct MoodCheckInView: View {
                         )
                         .ignoresSafeArea()
                         .animation(.easeInOut(duration: 0.5), value: selectedMood?.rawValue)
-            .ignoresSafeArea()
-            .animation(.easeInOut(duration: 0.5), value: selectedMood?.rawValue)
             
             if let mood = selectedMood, colorScheme == .dark {
                 RadialGradient(
@@ -224,6 +222,9 @@ struct MoodCard: View {
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: isSelected)
+        .accessibilityLabel("\(mood.title). \(mood.subtitle).")
+        .accessibilityHint(isSelected ? "Selected." : "Double-tap to select this mood.")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .opacity(appeared ? 1 : 0)
         .offset(y: appeared ? 0 : 16)
         .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(delay), value: appeared)

@@ -27,14 +27,17 @@ class UserProfile: ObservableObject {
         didSet { UserDefaults.standard.set(style, forKey: "userStyle") }
     }
 
-    @AppStorage("totalXP") var totalXP: Int = 0
+    @Published var totalXP: Int {
+        didSet { UserDefaults.standard.set(totalXP, forKey: "totalXP") }
+    }
 
     init() {
-        self.name  = UserDefaults.standard.string(forKey: "userName") ?? ""
-        self.city  = UserDefaults.standard.string(forKey: "userCity") ?? "Monterrey"
-        self.goal  = UserDefaults.standard.string(forKey: "userGoal") ?? ""
-        self.diet  = UserDefaults.standard.string(forKey: "userDiet") ?? ""
-        self.style = UserDefaults.standard.string(forKey: "userStyle") ?? ""
+        self.name    = UserDefaults.standard.string(forKey: "userName") ?? ""
+        self.city    = UserDefaults.standard.string(forKey: "userCity") ?? "Monterrey"
+        self.goal    = UserDefaults.standard.string(forKey: "userGoal") ?? ""
+        self.diet    = UserDefaults.standard.string(forKey: "userDiet") ?? ""
+        self.style   = UserDefaults.standard.string(forKey: "userStyle") ?? ""
+        self.totalXP = UserDefaults.standard.integer(forKey: "totalXP")
     }
 
     var isComplete: Bool {
@@ -44,26 +47,32 @@ class UserProfile: ObservableObject {
     var displayName: String { name.isEmpty ? "you" : name }
     var displayCity: String { city.isEmpty ? "your city" : city }
 
+    /// Tags derived from onboarding signals used to sort missions by relevance.
+    ///
+    /// Rules:
+    /// - Only tags that appear on actual missions are used here; dead tags produce
+    ///   zero filtering effect and have been removed from MissionTag entirely.
+    /// - Pillar tags (.city, .adultMode, .growth) are excluded — the call site
+    ///   already filters by Pillar before applying tag-based sorting.
+    /// - Diet is intentionally excluded: no missions are tagged by dietary
+    ///   preference. Diet personalises mission *content* via MoodVariant text
+    ///   (e.g. meal-planning language), not which missions surface.
     var relevantTags: [MissionTag] {
         var tags: [MissionTag] = []
 
+        // Goal → surface missions with matching content focus
         switch goal {
-        case "Staying healthy":    tags += [.fitness, .wellbeing, .cooking]
-        case "Saving money":       tags += [.budget, .cooking, .adultLife]
-        case "Exploring the city": tags += [.city, .exploration, .navigation]
-        case "Meeting people":     tags += [.social, .growth]
+        case "Staying healthy":    tags += [.health, .routine]
+        case "Saving money":       tags += [.money, .admin]
+        case "Exploring the city": tags += [.exploration, .navigation]
+        case "Meeting people":     tags += [.exploration, .independence]
         default: break
         }
 
-        switch diet {
-        case "Vegetarian": tags += [.vegetarian, .cooking]
-        case "Vegan":      tags += [.vegan, .cooking]
-        default:           tags += [.cooking]
-        }
-
+        // Style → influence ordering within the surfaced missions
         switch style {
-        case "I like a clear plan":     tags += [.planner]
-        case "I figure it out as I go": tags += [.spontaneous]
+        case "I like a clear plan":     tags += [.routine]
+        case "I figure it out as I go": tags += [.exploration, .independence]
         default: break
         }
 

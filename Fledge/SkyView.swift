@@ -97,6 +97,7 @@ struct PillarProgressRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(pillar.rawValue): \(done) out of \(total) missions completed.")
+        .accessibilityValue("\(total > 0 ? Int(CGFloat(done) / CGFloat(total) * 100) : 0) percent complete")
     }
 }
 
@@ -212,73 +213,86 @@ struct SkyView: View {
 
     /// Renders background star field, constellation lines, and mission dots
     /// using a single Canvas pass to avoid per-star view overhead.
+    /// @ViewBuilder if/else is required because PeriodicTimelineSchedule and
+    /// AnimationTimelineSchedule are unrelated types — a ternary won't compile.
+    @ViewBuilder
     private var constellationCanvas: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { context, size in
-                let time            = timeline.date.timeIntervalSinceReferenceDate
-                let breathIntensity = reduceMotion ? 0.5 : (sin(time * SkyMetrics.Canvas.breathSpeed) + 1.0) / 2.0
-                let halfStar        = SkyMetrics.Canvas.starSize / 2
+        if reduceMotion {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                constellationFrame(at: ctx.date)
+            }
+        } else {
+            TimelineView(.animation) { ctx in
+                constellationFrame(at: ctx.date)
+            }
+        }
+    }
 
-                // Background star field
-                for i in 1...SkyMetrics.Canvas.backgroundStarCount {
-                    let x       = CGFloat((i * 73) % 100) / 100.0 * size.width
-                    let y       = CGFloat((i * 91) % 100) / 100.0 * size.height
-                    let twinkle = reduceMotion ? 0.5 : (sin(time * Double(i % 5) * SkyMetrics.Canvas.twinkleSpeed) + 1.0) / 2.0
+    private func constellationFrame(at date: Date) -> some View {
+        Canvas { context, size in
+            let time            = date.timeIntervalSinceReferenceDate
+            let breathIntensity = reduceMotion ? 0.5 : (sin(time * SkyMetrics.Canvas.breathSpeed) + 1.0) / 2.0
+            let halfStar        = SkyMetrics.Canvas.starSize / 2
+
+            // Background star field
+            for i in 1...SkyMetrics.Canvas.backgroundStarCount {
+                let x       = CGFloat((i * 73) % 100) / 100.0 * size.width
+                let y       = CGFloat((i * 91) % 100) / 100.0 * size.height
+                let twinkle = reduceMotion ? 0.5 : (sin(time * Double(i % 5) * SkyMetrics.Canvas.twinkleSpeed) + 1.0) / 2.0
+                context.fill(
+                    Path(ellipseIn: CGRect(x: x - halfStar, y: y - halfStar,
+                                           width: SkyMetrics.Canvas.starSize,
+                                           height: SkyMetrics.Canvas.starSize)),
+                    with: .color(Color.white.opacity(0.08 + 0.08 * twinkle))
+                )
+            }
+
+            // Constellation lines
+            for (a, b) in SkyConstellation.connections {
+                guard a < SkyConstellation.stars.count,
+                      b < SkyConstellation.stars.count else { continue }
+                let posA = CGPoint(x: SkyConstellation.stars[a].x * size.width,
+                                  y: SkyConstellation.stars[a].y * size.height)
+                let posB = CGPoint(x: SkyConstellation.stars[b].x * size.width,
+                                  y: SkyConstellation.stars[b].y * size.height)
+                let lit  = isConnectionLit(a, b)
+                var path = Path()
+                path.move(to: posA)
+                path.addLine(to: posB)
+                context.stroke(
+                    path,
+                    with: .color(Color.white.opacity(lit ? (isFledged ? 1.0 : 0.4) : 0.12)),
+                    lineWidth: lit ? (isFledged ? SkyMetrics.Line.fledged : SkyMetrics.Line.lit)
+                                   : SkyMetrics.Line.dim
+                )
+            }
+
+            // Mission stars
+            for (index, star) in SkyConstellation.stars.enumerated() {
+                let pos    = CGPoint(x: star.x * size.width, y: star.y * size.height)
+                let lit    = isStarLit(index)
+                let pillar = index < allMissions.count ? allMissions[index].pillar : star.pillar
+                let color  = pillar.skyColor
+
+                let baseGlow    = isFledged ? SkyMetrics.Star.fledgedGlow : SkyMetrics.Star.baseGlow
+                let glowRadius  = lit ? baseGlow + SkyMetrics.Star.glowPulse * breathIntensity : 4.0
+                let glowOpacity = lit ? 0.5 + 0.4 * breathIntensity : 0.20
+                let dotRadius: CGFloat = lit
+                    ? (isFledged ? SkyMetrics.Star.fledgedRadius : SkyMetrics.Star.litRadius)
+                    : SkyMetrics.Star.dimRadius
+
+                if lit {
                     context.fill(
-                        Path(ellipseIn: CGRect(x: x - halfStar, y: y - halfStar,
-                                               width: SkyMetrics.Canvas.starSize,
-                                               height: SkyMetrics.Canvas.starSize)),
-                        with: .color(Color.white.opacity(0.08 + 0.08 * twinkle))
+                        Path(ellipseIn: CGRect(x: pos.x - glowRadius, y: pos.y - glowRadius,
+                                               width: glowRadius * 2, height: glowRadius * 2)),
+                        with: .color(color.opacity(isFledged ? 0.5 : 0.35))
                     )
                 }
-
-                // Constellation lines
-                for (a, b) in SkyConstellation.connections {
-                    guard a < SkyConstellation.stars.count,
-                          b < SkyConstellation.stars.count else { continue }
-                    let posA = CGPoint(x: SkyConstellation.stars[a].x * size.width,
-                                      y: SkyConstellation.stars[a].y * size.height)
-                    let posB = CGPoint(x: SkyConstellation.stars[b].x * size.width,
-                                      y: SkyConstellation.stars[b].y * size.height)
-                    let lit  = isConnectionLit(a, b)
-                    var path = Path()
-                    path.move(to: posA)
-                    path.addLine(to: posB)
-                    context.stroke(
-                        path,
-                        with: .color(Color.white.opacity(lit ? (isFledged ? 1.0 : 0.4) : 0.12)),
-                        lineWidth: lit ? (isFledged ? SkyMetrics.Line.fledged : SkyMetrics.Line.lit)
-                                       : SkyMetrics.Line.dim
-                    )
-                }
-
-                // Mission stars
-                for (index, star) in SkyConstellation.stars.enumerated() {
-                    let pos    = CGPoint(x: star.x * size.width, y: star.y * size.height)
-                    let lit    = isStarLit(index)
-                    let pillar = index < allMissions.count ? allMissions[index].pillar : star.pillar
-                    let color  = pillar.skyColor
-
-                    let baseGlow   = isFledged ? SkyMetrics.Star.fledgedGlow : SkyMetrics.Star.baseGlow
-                    let glowRadius = lit ? baseGlow + SkyMetrics.Star.glowPulse * breathIntensity : 4.0
-                    let glowOpacity = lit ? 0.5 + 0.4 * breathIntensity : 0.20
-                    let dotRadius: CGFloat = lit
-                        ? (isFledged ? SkyMetrics.Star.fledgedRadius : SkyMetrics.Star.litRadius)
-                        : SkyMetrics.Star.dimRadius
-
-                    if lit {
-                        context.fill(
-                            Path(ellipseIn: CGRect(x: pos.x - glowRadius, y: pos.y - glowRadius,
-                                                   width: glowRadius * 2, height: glowRadius * 2)),
-                            with: .color(color.opacity(isFledged ? 0.5 : 0.35))
-                        )
-                    }
-                    context.fill(
-                        Path(ellipseIn: CGRect(x: pos.x - dotRadius, y: pos.y - dotRadius,
-                                               width: dotRadius * 2, height: dotRadius * 2)),
-                        with: .color(lit ? color : Color.white.opacity(glowOpacity))
-                    )
-                }
+                context.fill(
+                    Path(ellipseIn: CGRect(x: pos.x - dotRadius, y: pos.y - dotRadius,
+                                           width: dotRadius * 2, height: dotRadius * 2)),
+                    with: .color(lit ? color : Color.white.opacity(glowOpacity))
+                )
             }
         }
     }
@@ -354,7 +368,6 @@ struct SkyView: View {
 
     private var journeyStatsPanel: some View {
         ZStack {
-            SkyMetrics.Gradient.base
             VStack(alignment: .leading, spacing: 32) {
                 panelTitle
                 overallProgressBar
@@ -418,6 +431,7 @@ struct SkyView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Overall progress: \(completedCount) of \(totalCount) missions complete.")
+        .accessibilityValue("\(totalCount > 0 ? Int(Double(completedCount) / Double(totalCount) * 100) : 0) percent complete")
     }
 
     private var pillarBreakdown: some View {

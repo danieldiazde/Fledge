@@ -66,12 +66,10 @@ struct MissionDetailView: View {
                     pillarColor: pillarColor
                 ) {
                     withAnimation(.easeInOut(duration: 0.35)) {
-                        mission.isComplete = true
-                        state.showMoment = true
+                        state.showMoment = true  // isComplete + save already handled by BottomBar
                     }
-                    MissionStore.save(mission)
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 .zIndex(9)
             }
 
@@ -159,7 +157,7 @@ struct MissionDetailView: View {
             .padding(.horizontal, 20)
 
             ObjectiveView(
-                objective: mission.objective,
+                objective: mission.objective.personalized(name: userProfile.name, city: userProfile.city),
                 pillarColor: pillarColor,
                 appeared: appeared
             )
@@ -248,15 +246,17 @@ struct MissionDetailView: View {
                     xpValue: mission.xpValue
                 ) {
                     withAnimation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.8)) {
-                        state.justCompleted = true
-                        state.showWinCard = true
-                        userProfile.totalXP += mission.xpValue
+                        state.justCompleted    = true
+                        state.showWinCard      = true
+                        mission.isComplete     = true   // set immediately so back-swipe can't re-trigger
+                        userProfile.totalXP   += mission.xpValue
                     }
+                    MissionStore.save(mission)           // persist before any navigation event
                     #if os(iOS)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { }
                     #endif
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
 
             if mission.isComplete && !state.justCompleted {
@@ -279,6 +279,8 @@ struct MissionDetailView: View {
             }
             .foregroundColor(pillarColor)
         }
+        .accessibilityLabel("Back")
+        .accessibilityHint("Returns to mission list.")
     }
 
     // MARK: - Mood switch sheet

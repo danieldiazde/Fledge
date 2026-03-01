@@ -98,6 +98,8 @@ struct MoodResourcesView: View {
                                 .tracking(2)
                         }
                         .foregroundColor(moodColor)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(mood.rawValue)
                         
                         Text(headline)
                             .font(.system(.largeTitle,design: .rounded)).fontWeight(.bold)
@@ -165,6 +167,8 @@ struct MoodResourcesView: View {
                                         radius: 6, x: 0, y: 2
                                     )
                             }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(resource.title). \(resource.detail)")
                         }
                     }
                     .padding(.horizontal, 20)

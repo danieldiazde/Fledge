@@ -91,6 +91,7 @@ struct MoodAdaptiveSection: View {
                     Image(systemName: "quote.opening")
                         .font(.system(.title2)).fontWeight(.bold)
                         .foregroundColor(color.opacity(0.35))
+                        .accessibilityHidden(true)
 
                     Text(content)
                         .font(.system(.callout, design: .rounded))
@@ -121,6 +122,7 @@ struct ObjectiveView: View {
                 .font(.system(.subheadline)).fontWeight(.semibold)
                 .foregroundColor(pillarColor)
                 .padding(.top, 1)
+                .accessibilityHidden(true)
 
             Text(objective)
                 .font(.system(.subheadline, design: .rounded)).fontWeight(.medium)
@@ -282,6 +284,7 @@ struct MoodSwitchSheet: View {
                     Image(systemName: "arrow.right")
                         .font(.system(.subheadline)).fontWeight(.semibold)
                         .foregroundColor(.secondary)
+                        .accessibilityHidden(true)
                     MoodPill(mood: currentMood, label: "Today")
                 }
                 .padding(.top, 8)
@@ -312,6 +315,8 @@ struct MoodSwitchSheet: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Switch to \(currentMood.rawValue) version")
+                    .accessibilityHint("Adapts this mission's content to your current mood.")
 
                     Button(action: onKeep) {
                         Text("Keep \(previousMood.rawValue.lowercased()) version")

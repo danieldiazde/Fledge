@@ -113,6 +113,8 @@ private struct NarrativeScreensView: View {
                     }
                 }
                 .padding(.top, 64)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Step \(screen + 1) of 3")
                 Spacer()
             }
             .animation(.easeInOut(duration: 0.4), value: isDarkSky)
@@ -203,27 +205,43 @@ private struct NarrativeScreensView: View {
 }
 
 // MARK: - Starfield Canvas (Screen 0 layer)
-// Same technique as SkyView — TimelineView + Canvas for twinkling.
+// Same technique as SkyView — @ViewBuilder if/else required because
+// PeriodicTimelineSchedule and AnimationTimelineSchedule are unrelated types.
 
 private struct StarfieldCanvas: View {
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
     var body: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { ctx, size in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                for i in 1...60 {
-                    let x  = CGFloat((i * 73  + 11) % 100) / 100.0 * size.width
-                    let y  = CGFloat((i * 89  + 31) % 100) / 100.0 * size.height
-                    let tw = (sin(t * Double(i % 7 + 1) * 0.45 + Double(i) * 0.9) + 1.0) / 2.0
-                    let r: CGFloat = i % 9 == 0 ? 1.6 : (i % 4 == 0 ? 1.1 : 0.7)
-                    let alpha = 0.04 + 0.14 * tw
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                        with: .color(.white.opacity(alpha))
-                    )
+        Group {
+            if reduceMotion {
+                TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                    starfieldFrame(at: ctx.date)
+                }
+            } else {
+                TimelineView(.animation) { ctx in
+                    starfieldFrame(at: ctx.date)
                 }
             }
         }
         .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func starfieldFrame(at date: Date) -> some View {
+        let t = date.timeIntervalSinceReferenceDate
+        return Canvas { ctx, size in
+            for i in 1...60 {
+                let x  = CGFloat((i * 73  + 11) % 100) / 100.0 * size.width
+                let y  = CGFloat((i * 89  + 31) % 100) / 100.0 * size.height
+                let tw = reduceMotion ? 0.5 : (sin(t * Double(i % 7 + 1) * 0.45 + Double(i) * 0.9) + 1.0) / 2.0
+                let r: CGFloat = i % 9 == 0 ? 1.6 : (i % 4 == 0 ? 1.1 : 0.7)
+                let alpha = 0.04 + 0.14 * tw
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                    with: .color(.white.opacity(alpha))
+                )
+            }
+        }
     }
 }
 
@@ -235,6 +253,7 @@ private struct HookScreen: View {
     @State private var revealedWords = 0
     @State private var showSupporting = false
     @State private var glowPulse = false
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     // Headline split for controlled line breaks + word-reveal
     private let line1 = ["Moving", "somewhere", "new"]
@@ -276,8 +295,12 @@ private struct HookScreen: View {
                 .opacity(appeared ? 1 : 0)
                 .animation(.spring(response: 0.80, dampingFraction: 0.60).delay(0.05), value: appeared)
                 .onAppear {
-                    withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
-                        glowPulse = true
+                    if !reduceMotion {
+                        withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+                            glowPulse = true
+                        }
+                    } else {
+                        glowPulse = true   // static full-glow, no pulse
                     }
                 }
 
@@ -307,6 +330,10 @@ private struct HookScreen: View {
                     wordLine(words: line3, globalOffset: line1.count + line2.count)
                 }
                 .padding(.horizontal, 28)
+                // VoiceOver reads each Text(word) individually without this grouping.
+                // The grouped label delivers the full sentence as a single utterance.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Moving somewhere new is one of the hardest things you'll ever do.")
 
                 Spacer().frame(height: 22)
 
@@ -418,6 +445,7 @@ private struct NarrativePillarCard: View {
 
     @State private var glowing = false
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
         HStack(spacing: 16) {
@@ -476,7 +504,11 @@ private struct NarrativePillarCard: View {
         .offset(y: appeared ? 0 : 24)
         .animation(.spring(response: 0.55, dampingFraction: 0.72).delay(delay), value: appeared)
         .onAppear {
-            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+                    glowing = true
+                }
+            } else {
                 glowing = true
             }
         }
@@ -551,6 +583,7 @@ private struct NarrativeMoodChip: View {
 
     @State private var pulsing = false
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var chipColor: Color {
         colorScheme == .dark ? mood.color : mood.lightModeColor
@@ -607,7 +640,11 @@ private struct NarrativeMoodChip: View {
         .offset(y: appeared ? 0 : 20)
         .animation(.spring(response: 0.55, dampingFraction: 0.72).delay(delay), value: appeared)
         .onAppear {
-            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                    pulsing = true
+                }
+            } else {
                 pulsing = true
             }
         }

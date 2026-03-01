@@ -209,21 +209,32 @@ struct FledgeMomentView: View {
         }
     }
 
+    @ViewBuilder
     private var starfield: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { ctx, size in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                for i in 1...30 {
-                    let x  = CGFloat((i * 73  + 11) % 100) / 100.0 * size.width
-                    let y  = CGFloat((i * 89  + 31) % 100) / 100.0 * size.height
-                    let tw = reduceMotion ? 0.5 : (sin(t * Double(i % 7 + 1) * 0.45 + Double(i) * 0.9) + 1.0) / 2.0
-                    let r: CGFloat = i % 5 == 0 ? 1.6 : (i % 3 == 0 ? 1.1 : 0.7)
-                    let alpha = 0.08 + 0.20 * tw
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                        with: .color(.white.opacity(alpha))
-                    )
-                }
+        if reduceMotion {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                starfieldFrame(at: ctx.date)
+            }
+        } else {
+            TimelineView(.animation) { ctx in
+                starfieldFrame(at: ctx.date)
+            }
+        }
+    }
+
+    private func starfieldFrame(at date: Date) -> some View {
+        let t = date.timeIntervalSinceReferenceDate
+        return Canvas { ctx, size in
+            for i in 1...30 {
+                let x  = CGFloat((i * 73  + 11) % 100) / 100.0 * size.width
+                let y  = CGFloat((i * 89  + 31) % 100) / 100.0 * size.height
+                let tw = reduceMotion ? 0.5 : (sin(t * Double(i % 7 + 1) * 0.45 + Double(i) * 0.9) + 1.0) / 2.0
+                let r: CGFloat = i % 5 == 0 ? 1.6 : (i % 3 == 0 ? 1.1 : 0.7)
+                let alpha = 0.08 + 0.20 * tw
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                    with: .color(.white.opacity(alpha))
+                )
             }
         }
         .ignoresSafeArea()
@@ -246,8 +257,8 @@ struct FledgeMomentView: View {
                 Circle()
                     .strokeBorder(pillarColor.opacity(0.18 - Double(i) * 0.05), lineWidth: 1.5)
                     .frame(
-                        width: appeared ? CGFloat(80 + i * 65) : 20,
-                        height: appeared ? CGFloat(80 + i * 65) : 20
+                        width: appeared || reduceMotion ? CGFloat(80 + i * 65) : 20,
+                        height: appeared || reduceMotion ? CGFloat(80 + i * 65) : 20
                     )
                     .animation(reduceMotion ? .easeInOut(duration: 0.3) : .spring(response: 0.8, dampingFraction: 0.6).delay(Double(i) * 0.1), value: appeared)
             }
@@ -258,8 +269,8 @@ struct FledgeMomentView: View {
                     .fill(pillarColor.opacity(0.65))
                     .frame(width: 6, height: 6)
                     .offset(
-                        x: appeared ? cos(angle) * 72 : 0,
-                        y: appeared ? sin(angle) * 72 : 0
+                        x: appeared ? (reduceMotion ? 0 : cos(angle) * 72) : 0,
+                        y: appeared ? (reduceMotion ? 0 : sin(angle) * 72) : 0
                     )
                     .opacity(appeared ? 1 : 0)
                     .animation(
