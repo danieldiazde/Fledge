@@ -1,0 +1,39 @@
+name: Portfolio screenshots
+on:
+  push:
+    branches: [portfolio/native-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+      - name: Build and capture native screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project Fledge.xcodeproj -scheme Fledge -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/fledge-build CODE_SIGNING_ALLOWED=NO build > /tmp/fledge-build.log 2>&1 || { tail -100 /tmp/fledge-build.log; exit 1; }
+          device=$(xcrun simctl list devices available -j | ruby -rjson -e 'd=JSON.parse(STDIN.read)["devices"].values.flatten.find { |x| x["name"].start_with?("iPhone") }; abort "No iPhone simulator" unless d; puts d["udid"]')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$device" /tmp/fledge-build/Build/Products/Debug-iphonesimulator/Fledge.app
+          mkdir -p screenshots
+          for screen in dashboard mission progress; do
+            SIMCTL_CHILD_PORTFOLIO_SCREEN="$screen" xcrun simctl launch "$device" com.daniel.Fledge
+            sleep 10
+            xcrun simctl io "$device" screenshot "screenshots/fledge-$screen.png"
+            xcrun simctl terminate "$device" com.daniel.Fledge
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fledge-native-screenshots
+          path: |
+            screenshots/*.png
+            /tmp/fledge-build.log
+          retention-days: 7
