@@ -22,7 +22,7 @@ struct FledgeApp: App {
             defaults.set("I like a clear plan", forKey: "userStyle")
             defaults.set(Date(), forKey: "arrivalDate")
             defaults.set(0, forKey: "weekOverride")
-            let completed = Array(MissionData.all[1...6])
+            let completed = Array(MissionData.all.prefix(6))
             for mission in completed {
                 mission.isComplete = true
                 MissionStore.save(mission)

@@ -9,7 +9,7 @@ struct PortfolioCaptureView: View {
             switch screen {
             case "mission":
                 NavigationStack {
-                    MissionDetailView(mission: MissionData.all[0])
+                    MissionDetailView(mission: MissionData.all.first { !$0.isComplete } ?? MissionData.all[0])
                 }
             case "progress":
                 SkyView()
@@ -17,6 +17,6 @@ struct PortfolioCaptureView: View {
                 DashboardView()
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(screen == "progress" ? .dark : .light)
     }
 }
